@@ -152,6 +152,7 @@
     if (view !== 'layanan') editLayananId = null;
     currentView = view;
     render();
+    document.getElementById('main-content')?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -362,7 +363,6 @@
         return;
       }
       currentUser = found;
-      setFlash('success', `Selamat datang, ${found.nama_lengkap}.`);
       navigate('dashboard');
     });
   }
@@ -437,20 +437,23 @@
     const roleLabel = isAdmin ? 'Admin' : 'Kasir';
 
     const menus = [
-      { id: 'dashboard', label: 'Dashboard', admin: false },
-      { id: 'layanan',   label: 'Data Layanan', admin: true },
-      { id: 'transaksi', label: 'Transaksi Laundry', admin: false },
-      { id: 'rekap',     label: 'Rekap Transaksi Laundry', admin: false },
+      { id: 'dashboard', label: 'Dashboard', short: 'Beranda', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>', admin: false },
+      { id: 'layanan', label: 'Data Layanan', short: 'Layanan', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 2 6l2 5 3-1v11h10V10l3 1 2-5-6-3a4 4 0 0 1-8 0Z"/></svg>', admin: true },
+      { id: 'transaksi', label: 'Transaksi', short: 'Transaksi', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 11h6m-3-3v6"/></svg>', admin: false },
+      { id: 'rekap', label: 'Rekap Transaksi', short: 'Rekap', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg>', admin: false },
     ].filter((m) => !m.admin || isAdmin);
 
     const navMarkup = `<ul class="nav-list">${menus.map((m) => `
       <li>
         <a class="nav-link" href="#${m.id}" data-nav="${m.id}" ${currentView === m.id ? 'aria-current="page"' : ''}>
-          <span>${esc(m.label)}</span>
+          ${m.icon}
+          <span class="nav-full">${esc(m.label)}</span>
+          <span class="nav-short">${esc(m.short)}</span>
         </a>
       </li>`).join('')}</ul>`;
 
     root.innerHTML = `
+      <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
       <div class="app-shell">
         <aside class="sidebar" aria-label="Navigasi utama">
           <a class="brand-mark" href="#dashboard" data-nav="dashboard">
@@ -464,24 +467,28 @@
           </a>
           <nav aria-label="Menu aplikasi">${navMarkup}</nav>
           <div class="sidebar__footer">
+            <span class="user-avatar" aria-hidden="true">${esc(currentUser.nama_lengkap.charAt(0).toUpperCase())}</span>
             <div class="user-meta">
               <span class="user-meta__name">${esc(currentUser.nama_lengkap)}</span>
-              <span class="user-meta__role">Role ${roleLabel}</span>
+              <span class="user-meta__role">${roleLabel}</span>
             </div>
-            <button type="button" class="btn btn--quiet btn--full" id="logout-btn">Keluar</button>
+            <button type="button" class="logout" id="logout-btn" aria-label="Keluar" title="Keluar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M9 12h12m-4-4 4 4-4 4"/></svg></button>
           </div>
         </aside>
 
         <div class="app-main">
           <header class="mobile-topbar">
-            <a class="brand-mark" href="#dashboard" data-nav="dashboard"><span class="brand-mark__name">ASAS Laundry</span></a>
+            <a class="brand-mark" href="#dashboard" data-nav="dashboard">
+              <img class="brand-mark__logo" src="assets/img/logo-asas-mark.svg" width="44" height="32" alt="">
+              <span class="brand-mark__name">ASAS Laundry</span>
+            </a>
             <div class="row-actions">
               <span class="user-meta__role">${roleLabel}</span>
-              <button type="button" class="btn btn--quiet" id="mobile-logout-btn">Keluar</button>
+              <button type="button" class="logout" id="mobile-logout-btn" aria-label="Keluar" title="Keluar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M9 12h12m-4-4 4 4-4 4"/></svg></button>
             </div>
           </header>
 
-          <main class="page-content" id="main-content">
+          <main class="page-content" id="main-content" tabindex="-1">
             ${f ? `<div class="alert ${f.type === 'success' ? 'alert--success' : 'alert--error'}" role="status" aria-live="polite"><span>${esc(f.message)}</span></div>` : ''}
             ${innerHtml}
           </main>
@@ -509,147 +516,6 @@
       saveState(db);
       setFlash('success', 'Data demo dikembalikan ke 14 transaksi awal (Rp 636.000).');
       render();
-    });
-  }
-
-  function initDashboardStats() {
-    const container = root.querySelector('[data-stats-showcase]');
-    if (!container) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const counters = Array.from(container.querySelectorAll('[data-count-to]'));
-    if (!counters.length) return;
-
-    const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
-    const durationMs = 1350;
-    const start = performance.now();
-
-    const tick = (now) => {
-      const progress = Math.min((now - start) / durationMs, 1);
-      const eased = easeOutExpo(progress);
-
-      counters.forEach((el) => {
-        const target = Number(el.dataset.countTo || 0);
-        const fmt = el.dataset.countFormat || 'int';
-        const current = Math.round(eased * target);
-        el.textContent = fmt === 'rupiah' ? formatRupiah(current) : String(current);
-      });
-
-      if (progress < 1) {
-        requestAnimationFrame(tick);
-      }
-    };
-    requestAnimationFrame(tick);
-  }
-
-  function initDashboardDonut(rawItems) {
-    const wrap = root.querySelector('[data-insight-donut]');
-    if (!wrap) return;
-
-    const items = rawItems.filter((item) => Number(item.value) > 0);
-    const total = items.reduce((sum, item) => sum + Number(item.value), 0);
-    const totalOrders = items.reduce((sum, item) => sum + Number(item.orders || 0), 0);
-    if (!items.length || total <= 0) return;
-
-    const arcsGroup = wrap.querySelector('[data-donut-arcs]');
-    const labelEl = wrap.querySelector('[data-donut-label]');
-    const valueEl = wrap.querySelector('[data-donut-value]');
-    const shareEl = wrap.querySelector('[data-donut-share]');
-    const legendBtns = Array.from(wrap.querySelectorAll('[data-donut-index]'));
-    if (!arcsGroup) return;
-
-    const SVG_NS = 'http://www.w3.org/2000/svg';
-    const cx = 130;
-    const cy = 130;
-    const radius = 102;
-    const gapDeg = items.length > 1 ? 14 : 0;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    let angleCursor = -90;
-    const arcEls = [];
-
-    items.forEach((seg, idx) => {
-      const share = Number(seg.value) / total;
-      const sweep = Math.max(4, share * 360 - gapDeg);
-      const startDeg = angleCursor + gapDeg / 2;
-      const endDeg = startDeg + sweep;
-      angleCursor += share * 360;
-
-      const startRad = (startDeg * Math.PI) / 180;
-      const endRad = (endDeg * Math.PI) / 180;
-      const x1 = cx + radius * Math.cos(startRad);
-      const y1 = cy + radius * Math.sin(startRad);
-      const x2 = cx + radius * Math.cos(endRad);
-      const y2 = cy + radius * Math.sin(endRad);
-      const largeArc = sweep > 180 ? 1 : 0;
-
-      const path = document.createElementNS(SVG_NS, 'path');
-      path.setAttribute(
-        'd',
-        `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`
-      );
-      path.setAttribute('class', 'donut-arc');
-      path.setAttribute('stroke', `url(#dash-grad-${idx % 4})`);
-      path.setAttribute('tabindex', '0');
-      path.setAttribute('role', 'button');
-      path.setAttribute(
-        'aria-label',
-        `${seg.name}: ${formatRupiah(seg.value)} (${(share * 100).toFixed(1)} persen)`
-      );
-
-      arcsGroup.append(path);
-      arcEls.push(path);
-
-      if (!reduced && typeof path.getTotalLength === 'function') {
-        const len = path.getTotalLength();
-        path.style.strokeDasharray = `${len}`;
-        path.style.strokeDashoffset = `${len}`;
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            path.style.transition =
-              'stroke-dashoffset 820ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), stroke-width 220ms cubic-bezier(0.16, 1, 0.3, 1)';
-            path.style.strokeDashoffset = '0';
-          }, 90 + idx * 120);
-        });
-      }
-    });
-
-    const setHoverState = (activeIdx) => {
-      const validIdx = activeIdx !== null && items[activeIdx] ? activeIdx : null;
-      arcEls.forEach((el, i) => {
-        el.classList.toggle('is-active', validIdx === i);
-        el.classList.toggle('is-dimmed', validIdx !== null && validIdx !== i);
-      });
-      legendBtns.forEach((btn) => {
-        btn.classList.toggle('is-active', validIdx !== null && Number(btn.dataset.donutIndex) === validIdx);
-      });
-
-      if (validIdx !== null) {
-        const seg = items[validIdx];
-        const pct = ((Number(seg.value) / total) * 100).toFixed(1).replace('.', ',');
-        if (labelEl) labelEl.textContent = seg.name;
-        if (valueEl) valueEl.textContent = formatRupiah(seg.value);
-        if (shareEl) shareEl.textContent = `${pct}% (${seg.orders} order)`;
-      } else {
-        if (labelEl) labelEl.textContent = 'Total pendapatan';
-        if (valueEl) valueEl.textContent = formatRupiah(total);
-        if (shareEl) shareEl.textContent = `${totalOrders} order`;
-      }
-    };
-
-    arcEls.forEach((el, idx) => {
-      el.addEventListener('pointerenter', () => setHoverState(idx));
-      el.addEventListener('pointerleave', () => setHoverState(null));
-      el.addEventListener('focus', () => setHoverState(idx));
-      el.addEventListener('blur', () => setHoverState(null));
-    });
-
-    legendBtns.forEach((btn) => {
-      const idx = Number(btn.dataset.donutIndex);
-      btn.addEventListener('pointerenter', () => setHoverState(idx));
-      btn.addEventListener('pointerleave', () => setHoverState(null));
-      btn.addEventListener('focus', () => setHoverState(idx));
-      btn.addEventListener('blur', () => setHoverState(null));
     });
   }
 
@@ -726,9 +592,10 @@
         </div>`;
 
     const html = `
-      <section class="page-header">
+      <section class="page-header dashboard-header">
         <div class="page-header__title">
-          <h1>Dashboard operasional</h1>
+          <h1>Dashboard</h1>
+          <p class="page-header__desc">Selamat datang, ${esc(currentUser.nama_lengkap)}.</p>
         </div>
         <div class="page-header__actions">
           <a class="btn btn--primary" href="#transaksi" data-nav="transaksi">
@@ -736,89 +603,89 @@
               <line x1="12" y1="5" x2="12" y2="19"/>
               <line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
-            <span>Catat transaksi baru</span>
+            <span>Transaksi baru</span>
           </a>
-          <a class="btn btn--quiet" href="#rekap" data-nav="rekap">Lihat rekap laporan</a>
         </div>
       </section>
 
       <section class="stats-showcase" aria-label="Ringkasan statistik operasional" data-stats-showcase>
         <div class="stats-showcase__cell">
           <span class="stats-showcase__value" data-count-to="${total}" data-count-format="int">${total}</span>
-          <span class="stats-showcase__label">Total transaksi</span>
+          <span class="stats-showcase__label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6m-6 5h4"/></svg>Total transaksi</span>
         </div>
         <div class="stats-showcase__cell">
           <span class="stats-showcase__value" data-count-to="${proses.length}" data-count-format="int">${proses.length}</span>
-          <span class="stats-showcase__label">Sedang diproses</span>
+          <span class="stats-showcase__label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Sedang diproses</span>
         </div>
         <div class="stats-showcase__cell">
           <span class="stats-showcase__value" data-count-to="${selesaiCount}" data-count-format="int">${selesaiCount}</span>
-          <span class="stats-showcase__label">Transaksi selesai</span>
+          <span class="stats-showcase__label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Transaksi selesai</span>
         </div>
         <div class="stats-showcase__cell">
           <span class="stats-showcase__value stats-showcase__value--accent" data-count-to="${pendapatan}" data-count-format="rupiah">${esc(formatRupiah(pendapatan))}</span>
-          <span class="stats-showcase__label">Total pendapatan</span>
+          <span class="stats-showcase__label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9V7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15v-5M21 11h-4a2.5 2.5 0 0 0 0 5h4z"/></svg>Total pendapatan</span>
         </div>
       </section>
 
-      <div class="workspace-grid">
-        <div class="dashboard-side">
-          <section class="panel" aria-labelledby="donut-heading">
-            <div class="panel__head">
-              <h2 class="panel__title" id="donut-heading">Pendapatan per layanan</h2>
-            </div>
-            ${donutHtml}
-          </section>
-
-          <section class="panel" aria-labelledby="tarif-heading">
-            <div class="panel__head">
-              <h2 class="panel__title" id="tarif-heading">Tarif layanan aktif</h2>
-              ${currentUser.role === 'admin' ? '<a class="btn btn--quiet" href="#layanan" data-nav="layanan">Kelola</a>' : ''}
-            </div>
-            <ul class="tariff-list">
-              ${db.layanan.map((l) => `
-                <li class="tariff-item">
-                  <div class="tariff-item__info">
-                    <span class="tariff-item__name">${esc(l.nama_layanan)}</span>
-                    <span class="tariff-item__est">Estimasi ${esc(l.estimasi_selesai)}</span>
-                  </div>
-                  <span class="tariff-item__price">${esc(formatRupiah(l.harga_per_kg))}/kg</span>
-                </li>`).join('')}
-            </ul>
-          </section>
-        </div>
-
-        <section class="panel" aria-labelledby="antrean-heading">
+      <div class="dashboard-grid">
+        <section class="panel queue" aria-labelledby="antrean-heading">
           <div class="panel__head">
-            <h2 class="panel__title" id="antrean-heading">Antrean cucian dalam proses</h2>
-            <span class="badge badge--proses">${proses.length} antrean</span>
+            <h2 class="panel__title" id="antrean-heading">Antrean cucian <span class="queue-count" aria-live="polite">${proses.length}</span></h2>
+            <label class="queue-search" hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+              <input type="search" placeholder="Cari antrean" aria-label="Cari nama, kode, nomor HP, atau layanan" autocomplete="off" data-queue-search>
+            </label>
           </div>
           ${proses.length === 0 ? '<div class="empty-state"><p class="empty-state__title">Semua cucian sudah selesai</p></div>' : `
-            <div class="table-wrapper" tabindex="0">
-              <table class="data-table">
-                <thead><tr><th>Kode &amp; pelanggan</th><th>Layanan</th><th>Berat</th><th>Total</th><th>Status</th><th class="col-actions">Aksi</th></tr></thead>
+            <div class="queue-wrapper" role="region" aria-labelledby="antrean-heading">
+              <table class="queue-table">
+                <thead><tr><th>Pelanggan</th><th>Layanan</th><th>Total</th><th class="col-actions">Aksi</th></tr></thead>
                 <tbody>
                   ${proses.slice().reverse().map((t) => {
                     const l = getLayanan(t.layanan_id);
                     return `<tr>
-                      <th><span class="cell-primary">${esc(t.nama)}</span><span class="cell-sub mono">${esc(t.kode)} | ${esc(t.hp)}</span></th>
-                      <td data-label="Layanan"><span class="cell-primary">${esc(l.nama_layanan)}</span><span class="cell-sub">${esc(l.estimasi_selesai)}</span></td>
-                      <td data-label="Berat" class="col-num">${esc(formatBerat(t.berat))}</td>
+                      <th scope="row"><span class="cell-primary">${esc(t.nama)}</span><span class="cell-sub mono">${esc(t.kode)} · ${esc(t.hp)}</span></th>
+                      <td data-label="Layanan"><span class="cell-primary">${esc(l.nama_layanan)}</span><span class="cell-sub">${esc(formatBerat(t.berat))} · ${esc(l.estimasi_selesai)}</span></td>
                       <td data-label="Total" class="col-num">${esc(formatRupiah(t.total))}</td>
-                      <td data-label="Status"><span class="badge badge--proses">Proses</span></td>
-                      <td data-label="Aksi" class="col-actions"><button type="button" class="btn btn--quiet" data-mark-selesai="${t.id}">Tandai selesai</button></td>
+                      <td data-label="Aksi" class="col-actions"><button type="button" class="btn finish" data-mark-selesai="${t.id}" aria-label="Tandai selesai untuk ${esc(t.nama)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Selesai</button></td>
                     </tr>`;
                   }).join('')}
                 </tbody>
               </table>
             </div>`}
+          <p class="queue-empty" role="status" hidden>Tidak ada antrean yang cocok.</p>
+          <a class="report-link" href="#rekap" data-nav="rekap">Lihat semua transaksi <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+        </section>
+
+        <section class="panel revenue" aria-labelledby="donut-heading">
+          <div class="panel__head">
+            <h2 class="panel__title" id="donut-heading">Pendapatan per layanan</h2>
+          </div>
+          ${donutHtml}
+        </section>
+
+        <section class="panel rates" aria-labelledby="tarif-heading">
+          <div class="panel__head">
+            <h2 class="panel__title" id="tarif-heading">Tarif layanan aktif</h2>
+            ${currentUser.role === 'admin' ? '<a class="manage-link" href="#layanan" data-nav="layanan">Kelola</a>' : ''}
+          </div>
+          ${db.layanan.length === 0 ? '<p class="empty-state__title">Belum ada data layanan</p>' : ''}
+          <ul class="tariff-list">
+            ${db.layanan.map((l) => `
+              <li class="tariff-item">
+                <div class="tariff-item__info">
+                  <span class="tariff-item__name">${esc(l.nama_layanan)}</span>
+                  <span class="tariff-item__est">Estimasi ${esc(l.estimasi_selesai)}</span>
+                </div>
+                <span class="tariff-item__price">${esc(formatRupiah(l.harga_per_kg))}/kg</span>
+              </li>`).join('')}
+          </ul>
         </section>
       </div>
     `;
 
     renderShell(html);
-    initDashboardStats();
-    initDashboardDonut(distribusiLayanan);
+    window.initLaundryDashboard(distribusiLayanan);
     root.querySelectorAll('[data-mark-selesai]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tx = db.transaksi.find((t) => t.id === Number(btn.dataset.markSelesai));

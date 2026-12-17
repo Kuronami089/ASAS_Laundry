@@ -38,12 +38,8 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            $nama = Auth::user()->nama_lengkap;
 
-            return redirect()
-                ->route('dashboard')
-                ->with('flash_type', 'success')
-                ->with('flash_message', "Selamat datang, {$nama}.");
+            return redirect()->route('dashboard');
         }
 
         return back()
